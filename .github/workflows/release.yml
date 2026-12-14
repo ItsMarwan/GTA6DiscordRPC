@@ -36,7 +36,6 @@ jobs:
           body: |
             ## Which file do I download?
 
-            - **GTA6-Discord-Rich-Presence-Mod-${{ github.ref_name }}.zip**: get this one if you're not sure. It has the mod files plus `HOW-TO-INSTALL.txt` with easy setup steps.
-            - **GTA6-Discord-Rich-Presence-Mod-${{ github.ref_name }}-ASI-and-INI-only.zip**: just `GTA6DiscordRPC.asi` and `GTA6DiscordRPC.ini`, for people who already know the setup.
+            - **GTA6-Discord-Rich-Presence-Mod-${{ github.ref_name }}.zip**: the mod. Download this to play. It has `GTA6DiscordRPC.asi`, `GTA6DiscordRPC.ini` and `HOW-TO-INSTALL.txt` with easy setup steps.
+            - **GTA6-Discord-Rich-Presence-Mod-dev-build.zip**: source code for developers who want to build or change the mod. It doesn't contain the `.asi`.
             - **.sha256** files: checksums to verify your download. You don't need them to play.
-            - Ignore **Source code** unless you want to build the mod yourself.

@@ -26,54 +26,8 @@ jobs:
       - name: Build
         run: cmake --build build --config ${{ matrix.config }}
 
-      - name: Package
+      # Checks that packaging still works. Nothing is published from here.
+      - name: Test packaging
         if: matrix.config == 'Release'
         shell: pwsh
-        run: ./.github/scripts/package.ps1 -Version dev-build
-
-      - name: Upload packages
-        if: matrix.config == 'Release'
-        uses: actions/upload-artifact@v4
-        with:
-          name: GTA6-Discord-Rich-Presence-Mod-dev-build
-          path: dist/
-          if-no-files-found: error
-
-  dev-build:
-    name: Publish dev build
-    needs: build
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    concurrency:
-      group: dev-build
-      cancel-in-progress: false
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: GTA6-Discord-Rich-Presence-Mod-dev-build
-          path: dist
-
-      # Replace the rolling "dev-build" release with this commit's files.
-      - name: Replace dev-build release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: |
-          cat > notes.md <<'EOF'
-          Automatic build of the latest commit on `main`.
-
-          ## Which file do I download?
-
-          - **GTA6-Discord-Rich-Presence-Mod-dev-build.zip**: get this one if you're not sure. It has the mod files plus `HOW-TO-INSTALL.txt` with easy setup steps.
-          - **GTA6-Discord-Rich-Presence-Mod-dev-build-ASI-and-INI-only.zip**: just `GTA6DiscordRPC.asi` and `GTA6DiscordRPC.ini`, for people who already know the setup.
-          - **.sha256** files: checksums to verify your download. You don't need them to play.
-          - Ignore **Source code** unless you want to build the mod yourself.
-          EOF
-          gh release delete dev-build --cleanup-tag --yes || true
-          gh release create dev-build dist/*.zip dist/*.sha256 \
-            --latest \
-            --target "$GITHUB_SHA" \
-            --title "Dev build (${GITHUB_SHA::7})" \
-            --notes-file notes.md
+        run: ./.github/scripts/package.ps1 -Version ci-test

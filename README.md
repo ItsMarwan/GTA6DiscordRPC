@@ -123,15 +123,13 @@ The bundled `natives.h` was generated for the Xbox Series GTA VI build identifie
 
 ## Download
 
-Prebuilt builds are on the [Releases](https://github.com/ItsMarwan/GTA6DiscordRPC/releases) page. Each release has:
+Download the latest version from the [Releases](https://github.com/ItsMarwan/GTA6DiscordRPC/releases/latest) page. Each release has:
 
-- **`GTA6-Discord-Rich-Presence-Mod-<version>.zip`**: get this if you're not sure. It has `GTA6DiscordRPC.asi`, `GTA6DiscordRPC.ini`, the licenses and `HOW-TO-INSTALL.txt` with easy setup steps.
-- **`GTA6-Discord-Rich-Presence-Mod-<version>-ASI-and-INI-only.zip`**: just the two mod files, if you already know the setup.
+- **`GTA6-Discord-Rich-Presence-Mod-<version>.zip`**: the mod. Download this to play. It has `GTA6DiscordRPC.asi`, `GTA6DiscordRPC.ini`, the licenses and `HOW-TO-INSTALL.txt` with easy setup steps.
+- **`GTA6-Discord-Rich-Presence-Mod-dev-build.zip`**: the source code for developers who want to build or change the mod. It doesn't contain the `.asi`.
 - **`.sha256`** files to verify the downloads.
 
-Copy `GTA6DiscordRPC.asi` and `GTA6DiscordRPC.ini` beside `ViceHook.dll`. `v*` releases are numbered versions; **Dev build** is rebuilt automatically from the latest commit on `main`.
-
-Ignore the "Source code" downloads unless you want to build it yourself. Only download the plugin from this repository.
+To install, copy `GTA6DiscordRPC.asi` and `GTA6DiscordRPC.ini` from the mod zip beside `ViceHook.dll`, then follow `HOW-TO-INSTALL.txt`. Only download the mod from this repository.
 
 ## Contributing
 
