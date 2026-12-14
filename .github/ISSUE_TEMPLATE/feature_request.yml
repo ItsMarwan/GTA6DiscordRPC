@@ -1,0 +1,34 @@
+name: Feature request
+description: Suggest a new presence field or improvement.
+title: "[Feature]: "
+labels: ["enhancement", "needs-triage"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What would you like?
+      description: Describe the feature and why it would help.
+    validations:
+      required: true
+  - type: textarea
+    id: presence
+    attributes:
+      label: How should it look on Discord?
+      description: For example the details line, state line or images you'd expect.
+      placeholder: "Details: Driving through Vice City | 85 mph"
+  - type: textarea
+    id: data
+    attributes:
+      label: Game data needed
+      description: Natives, hashes or identifiers this would need, and whether they're already confirmed in game. The plugin doesn't ship guessed game data.
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: I searched existing issues and this hasn't been requested.
+          required: true

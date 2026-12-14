@@ -1,0 +1,85 @@
+name: Bug report
+description: Something doesn't work, crashes, or shows the wrong presence.
+title: "[Bug]: "
+labels: ["bug", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! Please check the README's **Troubleshooting** section and search existing issues first.
+        **Never paste a Discord token or password.** The Application ID is fine to share.
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe the problem and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Start Discord desktop
+        2. Launch GTA VI through VODKA
+        3. Get into a car
+        4. ...
+    validations:
+      required: true
+  - type: input
+    id: plugin_version
+    attributes:
+      label: GTA6DiscordRPC version
+      placeholder: "v0.1.0, or a commit hash if you built it yourself"
+    validations:
+      required: true
+  - type: input
+    id: vicehook_version
+    attributes:
+      label: ViceHook version
+      placeholder: "0.9.1"
+    validations:
+      required: true
+  - type: input
+    id: game_build
+    attributes:
+      label: Game build
+      description: As reported by ViceHook in ViceHook.log.
+      placeholder: "1.0.2.1"
+    validations:
+      required: true
+  - type: dropdown
+    id: discord_client
+    attributes:
+      label: Discord client
+      options:
+        - Discord desktop (Stable)
+        - Discord desktop (PTB)
+        - Discord desktop (Canary)
+        - Other / modified client
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Windows version
+      placeholder: "Windows 11 23H2"
+  - type: textarea
+    id: log
+    attributes:
+      label: ViceHook.log
+      description: Paste the lines starting with `GTA6DiscordRPC:` (and any errors near them).
+      render: text
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: I searched existing issues and this isn't a duplicate.
+          required: true
+        - label: GTA6DiscordRPC.asi and GTA6DiscordRPC.ini are beside the ViceHook.dll that VODKA loads.
+          required: true
+        - label: I removed any personal information from the log.
+          required: true

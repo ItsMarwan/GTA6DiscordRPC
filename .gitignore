@@ -1,0 +1,41 @@
+# CMake / build output
+build/
+out/
+dist/
+CMakeUserPresets.json
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+
+# Visual Studio
+.vs/
+*.user
+*.suo
+*.sdf
+*.opensdf
+*.VC.db
+*.VC.opendb
+x64/
+Debug/
+Release/
+*.ipch
+
+# Compiled files (keep the vendored SDK import library)
+*.asi
+*.dll
+*.exp
+*.ilk
+*.pdb
+*.obj
+*.lib
+!vendor/**/*.lib
+
+# Logs and local test config
+*.log
+
+# Editors / OS
+.vscode/
+.idea/
+Thumbs.db
+Desktop.ini
+.DS_Store

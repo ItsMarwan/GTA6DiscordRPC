@@ -1,0 +1,37 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Windows x64 (${{ matrix.config }})
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        config: [Release, Debug]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure
+        run: cmake -S . -B build -A x64
+
+      - name: Build
+        run: cmake --build build --config ${{ matrix.config }}
+
+      - name: Upload plugin
+        if: matrix.config == 'Release'
+        uses: actions/upload-artifact@v4
+        with:
+          name: GTA6DiscordRPC-${{ github.sha }}
+          path: |
+            build/Release/GTA6DiscordRPC.asi
+            GTA6DiscordRPC.ini
+          if-no-files-found: error

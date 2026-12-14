@@ -1,0 +1,54 @@
+name: Game data / hash report
+description: Share confirmed character model hashes, native IDs or story identifiers.
+title: "[Data]: "
+labels: ["game-data"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The plugin only ships data confirmed in game. Please include how you confirmed it.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Type of data
+      options:
+        - Character model hash (Lucia / Jason / other)
+        - Native ID
+        - Mission / story-flow identifier
+        - Location / zone data
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: values
+    attributes:
+      label: Values
+      description: Hashes or IDs and what they mean.
+      placeholder: |
+        Lucia: 0x0123456789ABCDEF
+        Jason: 0xFEDCBA9876543210
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: game_build
+    attributes:
+      label: Game build
+      placeholder: "1.0.2.1"
+    validations:
+      required: true
+  - type: input
+    id: vicehook_version
+    attributes:
+      label: ViceHook version
+      placeholder: "0.9.1"
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: How did you confirm it?
+      description: For example the ViceHook.log lines printed when you switched characters.
+      render: text
+    validations:
+      required: true

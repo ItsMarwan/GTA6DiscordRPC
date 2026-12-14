@@ -1,0 +1,16 @@
+* text=auto eol=lf
+
+*.bat  text eol=crlf
+*.cmd  text eol=crlf
+*.ini  text eol=crlf
+*.sln  text eol=crlf
+
+*.lib  binary
+*.dll  binary
+*.asi  binary
+*.png  binary
+*.jpg  binary
+
+# Store the vendored SDK byte-for-byte (no line-ending changes)
+# and keep it out of language stats.
+vendor/** -text linguist-vendored
