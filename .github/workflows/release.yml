@@ -19,19 +19,24 @@ jobs:
       - name: Build
         run: cmake --build build --config Release
 
-      - name: Collect plugin files
+      - name: Package
         shell: pwsh
-        run: |
-          New-Item -ItemType Directory -Force -Path dist | Out-Null
-          Copy-Item build/Release/GTA6DiscordRPC.asi, GTA6DiscordRPC.ini dist/
+        run: ./.github/scripts/package.ps1 -Version "${{ github.ref_name }}"
 
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
           files: |
-            dist/GTA6DiscordRPC.asi
-            dist/GTA6DiscordRPC.ini
+            dist/*.zip
+            dist/*.sha256
           fail_on_unmatched_files: true
+          prerelease: false
+          make_latest: "true"
           generate_release_notes: true
-          # 0.x versions are milestones, so mark them as pre-releases.
-          prerelease: ${{ startsWith(github.ref_name, 'v0.') }}
+          body: |
+            ## Which file do I download?
+
+            - **GTA6-Discord-Rich-Presence-Mod-${{ github.ref_name }}.zip**: get this one if you're not sure. It has the mod files plus `HOW-TO-INSTALL.txt` with easy setup steps.
+            - **GTA6-Discord-Rich-Presence-Mod-${{ github.ref_name }}-ASI-and-INI-only.zip**: just `GTA6DiscordRPC.asi` and `GTA6DiscordRPC.ini`, for people who already know the setup.
+            - **.sha256** files: checksums to verify your download. You don't need them to play.
+            - Ignore **Source code** unless you want to build the mod yourself.

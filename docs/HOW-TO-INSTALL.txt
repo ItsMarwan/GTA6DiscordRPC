@@ -1,0 +1,103 @@
+GTA VI Discord Rich Presence Mod - How to install
+==================================================
+
+This mod shows what you're doing in GTA VI on your Discord profile
+(for example "Driving through Leonida" and how long you've been playing).
+
+
+WHAT YOU NEED
+-------------
+- GTA VI started through VODKA
+- ViceHook 0.9.1 installed in your VODKA mods folder
+- The Discord DESKTOP app (the browser version won't work)
+
+
+STEP 1 - Copy the two mod files
+-------------------------------
+1. Open the folder that has ViceHook.dll in it (your VODKA mods folder).
+2. Copy these two files into that same folder:
+     GTA6DiscordRPC.asi
+     GTA6DiscordRPC.ini
+   They must sit right next to ViceHook.dll, not in a subfolder.
+
+
+STEP 2 - Make your Discord app (one time, about 2 minutes)
+----------------------------------------------------------
+Discord needs an "application" to show the game name and pictures.
+
+1. Go to https://discord.com/developers/applications and log in.
+2. Click "New Application" and name it:  Grand Theft Auto VI
+   (Whatever you type here is the game name your friends will see.)
+3. On the "General Information" page, find APPLICATION ID and click "Copy".
+   It's a long number, for example 1234567890123456789.
+4. Optional, for pictures: open "Rich Presence" > "Art Assets" and upload
+   images with exactly these names (lowercase):
+     gta6    - the big game picture
+     lucia   - small Lucia picture
+     jason   - small Jason picture
+
+The Application ID is NOT a password. Never put your Discord token or
+password anywhere. This mod never asks for them.
+
+
+STEP 3 - Put the ID in the INI file
+-----------------------------------
+1. Open GTA6DiscordRPC.ini with Notepad (right-click > Open with > Notepad).
+2. Find this line:
+     application_id=PASTE_DISCORD_APPLICATION_ID_HERE
+3. Replace the text after the = with your number, like this:
+     application_id=1234567890123456789
+   No spaces and no quotes.
+4. Save the file (Ctrl+S).
+
+
+STEP 4 - Play
+-------------
+1. Open the Discord desktop app first.
+2. Start GTA VI through VODKA.
+3. After a few seconds your Discord profile should show the game.
+
+
+OPTIONAL - Show "Playing as Lucia / Jason"
+------------------------------------------
+The mod can't know the character IDs for your game version yet, so you
+add them once:
+
+1. Play as Lucia for a moment, then switch to Jason.
+2. Open ViceHook.log (in the same folder) with Notepad.
+3. Look for lines like:
+     Player model changed: 0x0123456789ABCDEF
+   The one that appeared while you were Lucia is Lucia's, and the one
+   after you switched is Jason's.
+4. Put them in GTA6DiscordRPC.ini under [Characters]:
+     lucia=0x0123456789ABCDEF
+     jason=0xFEDCBA9876543210
+5. Save and restart the game.
+
+Until you do this, Discord just shows "Story mode". That's normal.
+
+
+SOMETHING NOT WORKING?
+----------------------
+Open ViceHook.log and look for lines starting with "GTA6DiscordRPC:".
+
+- "Invalid Discord Application ID"
+    Step 3 isn't done right. The ID must be only numbers.
+- "No Discord IPC pipe found"
+    Use the Discord desktop app. Fully quit it (also from the tray icon
+    near the clock), open it again, then restart the game.
+- "Initial SET_ACTIVITY packet sent" but nothing on your profile
+    In Discord: User Settings > Activity Privacy > turn on
+    "Share your detected activities with others".
+- No "GTA6DiscordRPC" lines at all
+    The two files aren't next to the ViceHook.dll that VODKA uses.
+
+Still stuck? Open a bug report here and paste the GTA6DiscordRPC lines
+from ViceHook.log:
+https://github.com/ItsMarwan/GTA6DiscordRPC/issues
+
+Only download this mod from:
+https://github.com/ItsMarwan/GTA6DiscordRPC/releases
+
+Unofficial fan project. Not affiliated with Rockstar Games,
+Take-Two Interactive or Discord.
