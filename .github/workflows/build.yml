@@ -26,12 +26,47 @@ jobs:
       - name: Build
         run: cmake --build build --config ${{ matrix.config }}
 
+      # Put only the two files a player needs into one flat folder.
+      - name: Collect plugin files
+        if: matrix.config == 'Release'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path out | Out-Null
+          Copy-Item build/Release/GTA6DiscordRPC.asi, GTA6DiscordRPC.ini out/
+
       - name: Upload plugin
         if: matrix.config == 'Release'
         uses: actions/upload-artifact@v4
         with:
-          name: GTA6DiscordRPC-${{ github.sha }}
-          path: |
-            build/Release/GTA6DiscordRPC.asi
-            GTA6DiscordRPC.ini
+          name: GTA6DiscordRPC
+          path: out/
           if-no-files-found: error
+
+  dev-build:
+    name: Publish dev build
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: dev-build
+      cancel-in-progress: false
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: GTA6DiscordRPC
+          path: out
+
+      # Replace the rolling "dev-build" pre-release with this commit's files.
+      - name: Replace dev-build release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release delete dev-build --cleanup-tag --yes || true
+          gh release create dev-build out/GTA6DiscordRPC.asi out/GTA6DiscordRPC.ini \
+            --prerelease --latest=false \
+            --target "$GITHUB_SHA" \
+            --title "Dev build (${GITHUB_SHA::7})" \
+            --notes "Automatic build of the latest commit on main. It may be unstable; for stable versions use the v* releases. To install, copy GTA6DiscordRPC.asi and GTA6DiscordRPC.ini beside ViceHook.dll."

@@ -19,20 +19,19 @@ jobs:
       - name: Build
         run: cmake --build build --config Release
 
-      - name: Package
+      - name: Collect plugin files
         shell: pwsh
         run: |
-          $name = "GTA6DiscordRPC-${{ github.ref_name }}"
-          New-Item -ItemType Directory -Path "dist/$name" | Out-Null
-          Copy-Item build/Release/GTA6DiscordRPC.asi, GTA6DiscordRPC.ini, README.md, LICENSE, THIRD_PARTY_NOTICES.md "dist/$name/"
-          Copy-Item vendor/ViceHook/LICENSE "dist/$name/LICENSE-ViceHook.txt"
-          Compress-Archive -Path "dist/$name/*" -DestinationPath "dist/$name.zip"
-          (Get-FileHash "dist/$name.zip" -Algorithm SHA256).Hash.ToLower() + "  $name.zip" | Out-File -Encoding ascii "dist/$name.zip.sha256"
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Copy-Item build/Release/GTA6DiscordRPC.asi, GTA6DiscordRPC.ini dist/
 
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
           files: |
-            dist/*.zip
-            dist/*.sha256
+            dist/GTA6DiscordRPC.asi
+            dist/GTA6DiscordRPC.ini
+          fail_on_unmatched_files: true
           generate_release_notes: true
+          # 0.x versions are milestones, so mark them as pre-releases.
+          prerelease: ${{ startsWith(github.ref_name, 'v0.') }}

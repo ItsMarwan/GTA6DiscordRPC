@@ -70,13 +70,13 @@ The asset names are case-sensitive. The application ID is public application met
 
 ## Install
 
-1. Make sure ViceHook 0.9.1 is installed in the VODKA mods folder.
+1. Make sure ViceHook 0.9.1 is installed in the VODKA/LARP mods folder.
 2. Copy `GTA6DiscordRPC.asi` and `GTA6DiscordRPC.ini` beside `ViceHook.dll`.
 3. Start Discord desktop.
-4. Launch GTA VI through VODKA.
+4. Launch GTA VI through VODKA/LARP.
 5. Check `ViceHook.log` for `GTA6DiscordRPC` messages.
 
-Do not place the plugin in a different mods folder from the ViceHook instance that VODKA actually loads.
+Do not place the plugin in a different mods folder from the ViceHook instance that VODKA/LARP actually loads.
 
 ## Character hash discovery
 
@@ -117,13 +117,18 @@ The bundled `natives.h` was generated for the Xbox Series GTA VI build identifie
 - **`No Discord IPC pipe found`:** the desktop client is not exposing its local RPC pipe. Fully quit and reopen Discord desktop, then restart the game. The browser version does not provide the local desktop IPC pipe.
 - **`Discord IPC handshake failed`:** inspect the following response/error line. Confirm the numeric Application ID is correct and belongs to the application where you uploaded the assets.
 - **`SET_ACTIVITY sent successfully` / `Initial SET_ACTIVITY packet sent`:** the plugin wrote the activity to Discord. If it still is not visible, check Discord Activity Privacy and whether the game is hidden from your activity status.
-- **No plugin log:** verify the `.asi` is beside the `ViceHook.dll` VODKA loads. Check `ViceHook.log` for plugin load errors.
+- **No plugin log:** verify the `.asi` is beside the `ViceHook.dll` VODKA/LARP loads. Check `ViceHook.log` for plugin load errors.
 - **Generic character label:** expected until the real model hashes are added to the INI.
 - **Generic location / no mission:** intentionally not guessed in this milestone.
 
 ## Download
 
-Prebuilt builds are on the [Releases](https://github.com/ItsMarwan/GTA6DiscordRPC/releases) page. Each release zip has the `.asi`, the `.ini` and a SHA-256 checksum. Only download the plugin from this repository.
+Prebuilt builds are on the [Releases](https://github.com/ItsMarwan/GTA6DiscordRPC/releases) page. Each release has just two files: `GTA6DiscordRPC.asi` and `GTA6DiscordRPC.ini`. Download both and copy them beside `ViceHook.dll`.
+
+- **`v*` releases** are the tested versions. Use these if you're not sure.
+- **Dev build** is rebuilt automatically from the latest commit on `main` and may be unstable.
+
+Ignore the "Source code" downloads unless you want to build it yourself. Only download the plugin from this repository.
 
 ## Contributing
 
