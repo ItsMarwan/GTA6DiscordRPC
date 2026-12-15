@@ -27,3 +27,9 @@ set_target_properties(GTA6DiscordRPC PROPERTIES
     SUFFIX ".asi"
     OUTPUT_NAME "GTA6DiscordRPC"
 )
+
+add_custom_command(TARGET GTA6DiscordRPC POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        "${CMAKE_CURRENT_SOURCE_DIR}/GTA6DiscordRPC.ini"
+        "$<TARGET_FILE_DIR:GTA6DiscordRPC>/GTA6DiscordRPC.ini"
+)

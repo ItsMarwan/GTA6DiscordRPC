@@ -8,7 +8,7 @@
 
 A native Discord Rich Presence plugin for GTA VI, built against the **ViceHook 0.9.1 Windows x64 SDK** supplied for this project.
 
-This is the first integration milestone, not a claim that every gameplay field is already reverse-engineered. It establishes the ViceHook script plugin, Discord IPC connection, session timer, and safe fallbacks. Character model hashes and accurate mission/location extraction still need to be confirmed against the user's running game build.
+The plugin uses ViceHook's story-flow status when it provides a labelled mission title. Mission titles and exact locations depend on what the running game build exposes.
 
 ## Current implementation
 
@@ -23,14 +23,15 @@ This is the first integration milestone, not a claim that every gameplay field i
 - Reconnects when Discord is unavailable or disconnects.
 - Logs Discord IPC discovery, connection, handshake, Rich Presence sends, acknowledgements, and Windows errors to `ViceHook.log`.
 - Uses bounded waits for the Discord handshake and activity acknowledgement so a missing Discord response is reported instead of silently hanging.
-- Does not invent mission names or exact neighborhood names.
+- Shows a mission title when ViceHook's story-flow status supplies one.
+- Lets you switch mission, police, combat, driving, and character details on or off in the INI.
 
 ## Not implemented yet
 
 - Confirmed Lucia/Jason model hashes. They are deliberately not guessed.
-- Mission title and chapter extraction. The supplied SDK exposes `flowRun`, but its exact output and the game's current story-flow identifiers need in-game verification.
+- Guaranteed mission title and chapter extraction. ViceHook may report only flow identifiers rather than a title.
 - Accurate named location mapping. The SDK exposes player coordinates, but this project does not guess street/district labels.
-- Driving speed, wanted level, weapon, and other optional status details.
+- Driving speed, weapon, and other optional status details.
 
 ## Build
 
@@ -51,7 +52,25 @@ Output:
 
 ```text
 build/Release/GTA6DiscordRPC.asi
+build/Release/GTA6DiscordRPC.ini
 ```
+
+The build uses the values in `GTA6DiscordRPC.ini` when installed beside the `.asi`. The same switches default to enabled if the INI is missing.
+
+## Display options
+
+Edit `[Display]` in `GTA6DiscordRPC.ini`, then restart the game. Use `1` to show a field or `0` to hide it:
+
+```ini
+[Display]
+show_mission=1
+show_wanted=1
+show_combat=1
+show_vehicle=1
+show_character=1
+```
+
+Mission names appear in Details when ViceHook reports a labelled title. Wanted or combat status uses State during a mission; otherwise State shows the character. If no title is available, Details falls back to wanted, combat, driving, or exploring.
 
 The supplied `ViceHook.lib` and SDK headers are included under `vendor/ViceHook`.
 
@@ -99,7 +118,7 @@ Restart the game after editing the INI. The plugin then uses the matching Discor
 ## Presence layout
 
 - Application: Grand Theft Auto VI
-- Details: Exploring Leonida / Driving through Leonida
+- Details: Mission title, wanted status, combat, driving, or exploring
 - State: Playing as Lucia / Playing as Jason / Story mode
 - Large image key: `gta6`
 - Small image key: `lucia` or `jason`
@@ -119,7 +138,7 @@ The bundled `natives.h` was generated for the Xbox Series GTA VI build identifie
 - **`SET_ACTIVITY sent successfully` / `Initial SET_ACTIVITY packet sent`:** the plugin wrote the activity to Discord. If it still is not visible, check Discord Activity Privacy and whether the game is hidden from your activity status.
 - **No plugin log:** verify the `.asi` is beside the `ViceHook.dll` VODKA/LARP loads. Check `ViceHook.log` for plugin load errors.
 - **Generic character label:** expected until the real model hashes are added to the INI.
-- **Generic location / no mission:** intentionally not guessed in this milestone.
+- **No mission title:** ViceHook's story-flow status did not provide a labelled title for the current game build or mission.
 
 ## Download
 

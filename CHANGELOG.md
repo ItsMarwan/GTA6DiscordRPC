@@ -8,6 +8,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- Optional mission title from ViceHook story-flow status and INI switches for mission, wanted, combat, vehicle, and character display.
+
 - Repository setup: license, contributing guide, code of conduct, security policy, issue and pull request templates, and CI build and release workflows.
 
 ## [0.1.0] - 2026-12-14

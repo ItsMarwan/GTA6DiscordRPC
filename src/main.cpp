@@ -20,8 +20,8 @@
 #include "main.h"
 #include "nativecaller.h"
 
-// Set this to your Discord application's Application ID before building.
-static constexpr char kDefaultDiscordApplicationId[] = "PASTE_DISCORD_APPLICATION_ID_HERE";
+// Built-in fallbacks so the mod works out of the box. The INI file overrides these.
+static constexpr char kDefaultDiscordApplicationId[] = "1581944323782611007";
 static char g_configPath[MAX_PATH] = "GTA6DiscordRPC.ini";
 static std::string g_discordApplicationId = kDefaultDiscordApplicationId;
 
@@ -38,6 +38,8 @@ namespace {
         std::string smallText = "Grand Theft Auto VI";
         uint64_t model = 0;
         bool inVehicle = false;
+        bool paused = false;
+        bool loading = false;
         bool valid = false;
     };
 
@@ -45,14 +47,54 @@ namespace {
 
     Presence g_presence = [] {
         Presence p;
-        p.character = "Grand Theft Auto VI";
-        p.activity = "Loading...";
-        p.smallText = "Grand Theft Auto VI";
+        // While the game is loading there is no player yet, so keep the
+        // large-image text as the only "Grand Theft Auto VI" string and use
+        // different wording for the details and small text.
+        p.character = "Starting up";
+        p.activity = "Loading into Leonida...";
+        p.smallText = "Loading";
+        p.loading = true;
         p.valid = true;
         return p;
     }();
 
     std::time_t g_sessionStart = std::time(nullptr);
+
+    struct DisplayOptions {
+        bool mission = true;
+        bool wanted = true;
+        bool combat = true;
+        bool vehicle = true;
+        bool character = true;
+    } g_display;
+
+    bool ReadDisplayOption(const char* key) {
+        return GetPrivateProfileIntA("Display", key, 1, g_configPath) != 0;
+    }
+
+    // flowRun is optional in older ViceHook versions. Its empty command is
+    // read-only; only a labelled title is accepted as a mission name.
+    std::string ReadMissionName() {
+        using FlowRun = int (*)(const char*, char*, int);
+        const HMODULE viceHook = GetModuleHandleA("ViceHook.dll");
+        if (!viceHook) return {};
+        const auto flow = reinterpret_cast<FlowRun>(
+            GetProcAddress(viceHook, "flowRun"));
+        if (!flow) return {};
+
+        char output[2048]{};
+        if (flow("", output, sizeof(output)) != 1) return {};
+        std::istringstream lines(output);
+        std::string line;
+        while (std::getline(lines, line)) {
+            const std::string prefix = "Mission: ";
+            if (line.rfind(prefix, 0) == 0) {
+                std::string title = line.substr(prefix.size());
+                if (!title.empty() && title != "none") return title.substr(0, 120);
+            }
+        }
+        return {};
+    }
 
     // Native IDs for GTA VI build 1.0.2.1.
     constexpr uint64_t N_PLAYER_PED_ID           = 0x6471F11FF69D8A77ull;
@@ -61,6 +103,17 @@ namespace {
     constexpr uint64_t N_IS_PED_IN_ANY_VEHICLE   = 0xE2DA35F466854298ull;
 
     constexpr uint64_t N_GET_PLAYER_WANTED_LEVEL = 0xF6740262543ACD06ull;
+    constexpr uint64_t N_GET_MAX_WANTED_LEVEL    = 0x1D4867B52FB3052Eull;
+    constexpr uint64_t N_IS_PLAYER_WANTED_LEVEL_GREATER = 0xDBCDB3C91E3F52B3ull;
+    constexpr uint64_t N_IS_SCREEN_FADED_OUT     = 0x20D007B80AB8D37Full;
+    constexpr uint64_t N_GET_IS_LOADING_SCREEN_ACTIVE = 0x6F9A64F38E2B40A7ull;
+    constexpr uint64_t N_IS_PED_RUNNING_MELEE_TASK = 0x72CA8A3B6BECD283ull;
+
+    constexpr uint64_t N_IS_PAUSE_MENU_ACTIVE    = 0x5075876DA9A0ADF6ull;
+    constexpr uint64_t N_IS_PLAYER_PLAYING       = 0xA9B9CCF9ECF5E7DFull;
+    constexpr uint64_t N_IS_WANTED_STAR_FLASHING = 0x81A0F618F137BFE4ull;
+    constexpr uint64_t N_ARE_CRIME_REPORTS_ACTIVE = 0x601F90093F9ED4BCull;
+    constexpr uint64_t N_GET_PLAYER_GROUP        = 0xF94A2A0EEFCA250Cull;
 
     constexpr uint64_t N_IS_PED_IN_COMBAT        = 0x9959D871B7A60E03ull;
     constexpr uint64_t N_IS_PED_IN_MELEE_COMBAT  = 0xE152AEA6B1DF64D3ull;
@@ -380,8 +433,9 @@ namespace {
     }
 
     bool IsApplicationIdConfigured() {
+        // The built-in default Application ID works for everyone; the INI
+        // only needs an override if the user made their own Discord app.
         if (g_discordApplicationId.empty() ||
-            g_discordApplicationId == kDefaultDiscordApplicationId ||
             !std::all_of(
                 g_discordApplicationId.begin(),
                 g_discordApplicationId.end(),
@@ -391,7 +445,8 @@ namespace {
             )) {
             RpcLog(
                 "Invalid Discord Application ID. "
-                "Put the numeric Application ID in GTA6DiscordRPC.ini."
+                "Put the numeric Application ID in GTA6DiscordRPC.ini, "
+                "or delete the application_id line to use the default."
             );
 
             return false;
@@ -586,18 +641,67 @@ namespace {
             return;
         }
 
+        // Loading screen takes priority: nothing else is meaningful yet.
+        bool loading = false;
+
+        if (nativeExists(N_GET_IS_LOADING_SCREEN_ACTIVE)) {
+            loading =
+                vh::invoke<BOOL>(N_GET_IS_LOADING_SCREEN_ACTIVE) != FALSE;
+        }
+
+        if (!loading && nativeExists(N_IS_SCREEN_FADED_OUT)) {
+            loading =
+                vh::invoke<BOOL>(N_IS_SCREEN_FADED_OUT) != FALSE;
+        }
+
+        // Pause menu (the ESC/pause frontend). The player ped still exists
+        // while paused, so this is checked after the player is resolved.
+        bool paused = false;
+
+        if (nativeExists(N_IS_PLAYER_PLAYING)) {
+            // IS_PLAYER_PLAYING returns FALSE while the pause menu is open,
+            // so treat it as "paused" once the loading screens are ruled out.
+            paused = !loading &&
+                     vh::invoke<BOOL>(
+                         N_IS_PLAYER_PLAYING,
+                         0
+                     ) == FALSE;
+        }
+
         // GET_ENTITY_MODEL returns Hash64 in GTA VI.
         const uint64_t model =
             vh::invoke<uint64_t>(N_GET_ENTITY_MODEL, player);
 
         // GET_PLAYER_WANTED_LEVEL takes the player's PED, not player index.
         int wantedLevel = 0;
+        int maxWantedLevel = 5;
+        bool wantedFlashing = false;
 
         if (nativeExists(N_GET_PLAYER_WANTED_LEVEL)) {
             wantedLevel = vh::invoke<int>(
                 N_GET_PLAYER_WANTED_LEVEL,
                 player
             );
+        }
+
+        if (nativeExists(N_GET_MAX_WANTED_LEVEL)) {
+            const int fromGame =
+                vh::invoke<int>(N_GET_MAX_WANTED_LEVEL);
+
+            if (fromGame > 0) {
+                maxWantedLevel = fromGame;
+            }
+        }
+
+        if (nativeExists(N_IS_PLAYER_WANTED_LEVEL_GREATER)) {
+            // Anything above the current level means stars are still rising
+            // (police are actively escalating against the player).
+            wantedFlashing =
+                vh::invoke<BOOL>(
+                    N_IS_PLAYER_WANTED_LEVEL_GREATER,
+                    player,
+                    0
+                ) != FALSE;
         }
 
         // Optional combat checks. Each native is checked before use.
@@ -628,6 +732,14 @@ namespace {
                 ) != FALSE;
         }
 
+        if (!inCombat && nativeExists(N_IS_PED_RUNNING_MELEE_TASK)) {
+            inCombat =
+                vh::invoke<BOOL>(
+                    N_IS_PED_RUNNING_MELEE_TASK,
+                    player
+                ) != FALSE;
+        }
+
         const bool inVehicle =
             vh::invoke<BOOL>(
                 N_IS_PED_IN_ANY_VEHICLE,
@@ -652,46 +764,78 @@ namespace {
         next.valid = true;
         next.model = model;
         next.inVehicle = inVehicle;
+        next.paused = paused;
+        next.loading = loading;
 
-        // Wanted level takes priority over combat and vehicle status.
-        const int displayedWantedLevel =
-            (std::max)(0, (std::min)(wantedLevel, 5));
+        if (loading) {
+            next.character = "Starting up";
+            next.activity = "Loading into Leonida...";
+            next.smallText = "Loading";
+            next.smallImage.clear();
+        }
+        else if (paused) {
+            next.character = "Paused";
+            next.activity = "Game paused";
+            next.smallText = "Paused";
+            next.smallImage.clear();
+        }
+        else {
+            // Wanted level takes priority over combat and vehicle status.
+            const int displayedWantedLevel =
+                (std::max)(0, (std::min)(wantedLevel, maxWantedLevel));
 
-        if (displayedWantedLevel > 0) {
-            std::string stars;
+            if (g_display.wanted && displayedWantedLevel > 0) {
+                std::string stars;
 
-            for (int i = 0; i < 5; ++i) {
-                stars += i < displayedWantedLevel ? "★" : "☆";
+                for (int i = 0; i < maxWantedLevel; ++i) {
+                    stars += i < displayedWantedLevel ? "★" : "☆";
+                }
+
+                if (wantedFlashing) {
+                    stars += " (rising)";
+                }
+
+                next.activity = "Wanted by police | " + stars;
+            }
+            else if (g_display.combat && inCombat) {
+                next.activity = "In Combat";
+            }
+            else if (g_display.vehicle && inVehicle) {
+                next.activity = "Driving through Leonida";
+            }
+            else {
+                next.activity = "Exploring Leonida";
             }
 
-            next.activity = "Wanted by police | " + stars;
-        }
-        else if (inCombat) {
-            next.activity = "In Combat";
-        }
-        else if (inVehicle) {
-            next.activity = "Driving through Leonida";
-        }
-        else {
-            next.activity = "Exploring Leonida";
-        }
-
-        next.character = "Story mode";
-        next.smallText = "Story mode";
-
-        if (luciaHash != 0 && model == luciaHash) {
-            next.character = "Playing as Lucia";
-            next.smallImage = "lucia";
-            next.smallText = "Lucia";
-        }
-        else if (jasonHash != 0 && model == jasonHash) {
-            next.character = "Playing as Jason";
-            next.smallImage = "jason";
-            next.smallText = "Jason";
-        }
-        else {
             next.character = "Story mode";
-            next.smallImage.clear();
+            next.smallText = "Story mode";
+
+            if (g_display.character && luciaHash != 0 && model == luciaHash) {
+                next.character = "Playing as Lucia";
+                next.smallImage = "lucia";
+                next.smallText = "Lucia";
+            }
+            else if (g_display.character && jasonHash != 0 && model == jasonHash) {
+                next.character = "Playing as Jason";
+                next.smallImage = "jason";
+                next.smallText = "Jason";
+            }
+            else {
+                next.character = "Story mode";
+                next.smallImage.clear();
+            }
+
+            if (g_display.mission) {
+                const std::string mission = ReadMissionName();
+                if (!mission.empty()) {
+                    const std::string status = next.activity;
+                    next.activity = "Mission: " + mission;
+                    if ((g_display.wanted && displayedWantedLevel > 0) ||
+                        (g_display.combat && inCombat)) {
+                        next.character = status;
+                    }
+                }
+            }
         }
 
         // Log the complete 64-bit model hash when it changes.
@@ -758,6 +902,11 @@ extern "C" __declspec(dllexport) void ViceHookOnLoad() {
     );
 
     g_discordApplicationId = appId;
+    g_display.mission = ReadDisplayOption("show_mission");
+    g_display.wanted = ReadDisplayOption("show_wanted");
+    g_display.combat = ReadDisplayOption("show_combat");
+    g_display.vehicle = ReadDisplayOption("show_vehicle");
+    g_display.character = ReadDisplayOption("show_character");
 
     {
         std::string line = "Using configuration file: ";
