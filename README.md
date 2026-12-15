@@ -142,7 +142,7 @@ The bundled `natives.h` was generated for the Xbox Series GTA VI build identifie
 
 ## Download
 
-For maintainers: pushing a `v*` tag or publishing a release for that tag runs the Release workflow. It builds the `.asi` from that tag and uploads the mod zip, source zip, and checksums. Publish the release after the workflow change is present on the default branch.
+For maintainers: update `VERSION` (for example, `0.1.2`) and push to `main`. The Release workflow creates `v0.1.2` and uploads the mod zip, source zip, and checksums. Other pushes to `main` do not recreate an existing version. Pushing a `v*` tag or publishing a GitHub release also runs the workflow.
 
 Download the latest version from the [Releases](https://github.com/ItsMarwan/GTA6DiscordRPC/releases/latest) page. Each release has:
 

@@ -2,6 +2,7 @@ name: Release
 
 on:
   push:
+    branches: [main]
     tags: ["v*"]
   release:
     types: [published]
@@ -14,13 +15,45 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  version:
+    runs-on: windows-latest
+    outputs:
+      tag: ${{ steps.select.outputs.tag }}
+      publish: ${{ steps.select.outputs.publish }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select version
+        id: select
+        shell: pwsh
+        run: |
+          if ('${{ github.event_name }}' -eq 'release') {
+            $tag = '${{ github.event.release.tag_name }}'
+          } elseif ('${{ github.ref_type }}' -eq 'tag') {
+            $tag = '${{ github.ref_name }}'
+          } else {
+            $version = (Get-Content VERSION -Raw).Trim()
+            if ($version -notmatch '^\d+\.\d+\.\d+$') { throw 'VERSION must contain major.minor.patch' }
+            $tag = "v$version"
+            git ls-remote --exit-code --tags origin "refs/tags/$tag" | Out-Null
+            if ($LASTEXITCODE -eq 0) {
+              "publish=false" >> $env:GITHUB_OUTPUT
+              "tag=$tag" >> $env:GITHUB_OUTPUT
+              exit 0
+            }
+            if ($LASTEXITCODE -ne 2) { throw 'Could not check remote version tags' }
+          }
+          if ($tag -notmatch '^v\d+\.\d+\.\d+$') { throw "Invalid version tag: $tag" }
+          "tag=$tag" >> $env:GITHUB_OUTPUT
+          "publish=true" >> $env:GITHUB_OUTPUT
+
   release:
-    if: startsWith(github.event_name == 'release' && github.event.release.tag_name || github.ref_name, 'v')
+    needs: version
+    if: needs.version.outputs.publish == 'true'
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event_name == 'release' && github.event.release.tag_name || github.ref_name }}
+          ref: ${{ github.event_name == 'push' && github.ref_type == 'branch' && github.sha || needs.version.outputs.tag }}
 
       - name: Configure
         run: cmake -S . -B build -A x64
@@ -30,11 +63,13 @@ jobs:
 
       - name: Package
         shell: pwsh
-        run: ./.github/scripts/package.ps1 -Version "${{ github.event_name == 'release' && github.event.release.tag_name || github.ref_name }}"
+        run: ./.github/scripts/package.ps1 -Version "${{ needs.version.outputs.tag }}"
 
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ needs.version.outputs.tag }}
+          target_commitish: ${{ github.sha }}
           files: |
             dist/*.zip
             dist/*.sha256
@@ -43,6 +78,6 @@ jobs:
           body: |
             ## Which file do I download?
 
-            - **GTA6-Discord-Rich-Presence-Mod-${{ github.event_name == 'release' && github.event.release.tag_name || github.ref_name }}.zip**: the mod. Download this to play. It has `GTA6DiscordRPC.asi`, `GTA6DiscordRPC.ini` and `HOW-TO-INSTALL.txt` with easy setup steps.
+            - **GTA6-Discord-Rich-Presence-Mod-${{ needs.version.outputs.tag }}.zip**: the mod. Download this to play. It has `GTA6DiscordRPC.asi`, `GTA6DiscordRPC.ini` and `HOW-TO-INSTALL.txt` with easy setup steps.
             - **GTA6-Discord-Rich-Presence-Mod-dev-build.zip**: source code for developers who want to build or change the mod. It doesn't contain the `.asi`.
             - **.sha256** files: checksums to verify your download. You don't need them to play.
