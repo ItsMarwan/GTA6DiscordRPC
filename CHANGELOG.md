@@ -8,7 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
-- Release workflow now creates a release when `VERSION` changes on `main`, and also builds assets for published releases or pushed version tags.
+- Release workflow creates a version tag and publishes the release when `VERSION` changes on `main`.
 - Optional mission title from ViceHook story-flow status and INI switches for mission, wanted, combat, vehicle, and character display.
 
 - Repository setup: license, contributing guide, code of conduct, security policy, issue and pull request templates, and CI build and release workflows.

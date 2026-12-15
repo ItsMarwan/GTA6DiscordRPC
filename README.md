@@ -142,7 +142,7 @@ The bundled `natives.h` was generated for the Xbox Series GTA VI build identifie
 
 ## Download
 
-For maintainers: update `VERSION` (for example, `0.1.2`) and push to `main`. The Release workflow creates `v0.1.2` and uploads the mod zip, source zip, and checksums. Other pushes to `main` do not recreate an existing version. Pushing a `v*` tag or publishing a GitHub release also runs the workflow.
+For maintainers: install a dedicated GitHub App on this repository with **Contents: read and write**, add that app to the **Protect release tags** ruleset's bypass list, set repository variable `RELEASE_APP_ID`, and set repository secret `RELEASE_APP_PRIVATE_KEY`. Then update `VERSION` (for example, `0.1.2`), commit, and push to `main`. The Release workflow uses the app to create the matching protected tag and publishes the mod zip, source zip, and checksums. The default `GITHUB_TOKEN` cannot use the admin bypass.
 
 Download the latest version from the [Releases](https://github.com/ItsMarwan/GTA6DiscordRPC/releases/latest) page. Each release has:
 
