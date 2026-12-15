@@ -34,13 +34,13 @@ jobs:
             $version = (Get-Content VERSION -Raw).Trim()
             if ($version -notmatch '^\d+\.\d+\.\d+$') { throw 'VERSION must contain major.minor.patch' }
             $tag = "v$version"
-            git ls-remote --exit-code --tags origin "refs/tags/$tag" | Out-Null
-            if ($LASTEXITCODE -eq 0) {
+            $existingTag = git ls-remote --tags origin "refs/tags/$tag"
+            if ($LASTEXITCODE -ne 0) { throw 'Could not check remote version tags' }
+            if ($existingTag) {
               "publish=false" >> $env:GITHUB_OUTPUT
               "tag=$tag" >> $env:GITHUB_OUTPUT
               exit 0
             }
-            if ($LASTEXITCODE -ne 2) { throw 'Could not check remote version tags' }
           }
           if ($tag -notmatch '^v\d+\.\d+\.\d+$') { throw "Invalid version tag: $tag" }
           "tag=$tag" >> $env:GITHUB_OUTPUT
