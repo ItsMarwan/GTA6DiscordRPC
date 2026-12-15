@@ -19,7 +19,7 @@ jobs:
       tag: ${{ steps.select.outputs.tag }}
       publish: ${{ steps.select.outputs.publish }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Select version
         id: select
         shell: pwsh
@@ -47,7 +47,7 @@ jobs:
     if: needs.version.outputs.publish == 'true'
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.ref_type == 'tag' && github.ref_name || github.sha }}
 
