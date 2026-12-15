@@ -142,6 +142,8 @@ The bundled `natives.h` was generated for the Xbox Series GTA VI build identifie
 
 ## Download
 
+For maintainers: pushing a `v*` tag or publishing a release for that tag runs the Release workflow. It builds the `.asi` from that tag and uploads the mod zip, source zip, and checksums. Publish the release after the workflow change is present on the default branch.
+
 Download the latest version from the [Releases](https://github.com/ItsMarwan/GTA6DiscordRPC/releases/latest) page. Each release has:
 
 - **`GTA6-Discord-Rich-Presence-Mod-<version>.zip`**: the mod. Download this to play. It has `GTA6DiscordRPC.asi`, `GTA6DiscordRPC.ini`, the licenses and `HOW-TO-INSTALL.txt` with easy setup steps.

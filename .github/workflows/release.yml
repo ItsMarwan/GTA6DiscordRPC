@@ -3,15 +3,24 @@ name: Release
 on:
   push:
     tags: ["v*"]
+  release:
+    types: [published]
 
 permissions:
   contents: write
 
+concurrency:
+  group: release-${{ github.event_name == 'release' && github.event.release.tag_name || github.ref_name }}
+  cancel-in-progress: false
+
 jobs:
   release:
+    if: startsWith(github.event_name == 'release' && github.event.release.tag_name || github.ref_name, 'v')
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'release' && github.event.release.tag_name || github.ref_name }}
 
       - name: Configure
         run: cmake -S . -B build -A x64
@@ -21,7 +30,7 @@ jobs:
 
       - name: Package
         shell: pwsh
-        run: ./.github/scripts/package.ps1 -Version "${{ github.ref_name }}"
+        run: ./.github/scripts/package.ps1 -Version "${{ github.event_name == 'release' && github.event.release.tag_name || github.ref_name }}"
 
       - name: Publish release
         uses: softprops/action-gh-release@v2
@@ -30,12 +39,10 @@ jobs:
             dist/*.zip
             dist/*.sha256
           fail_on_unmatched_files: true
-          prerelease: false
-          make_latest: "true"
           generate_release_notes: true
           body: |
             ## Which file do I download?
 
-            - **GTA6-Discord-Rich-Presence-Mod-${{ github.ref_name }}.zip**: the mod. Download this to play. It has `GTA6DiscordRPC.asi`, `GTA6DiscordRPC.ini` and `HOW-TO-INSTALL.txt` with easy setup steps.
+            - **GTA6-Discord-Rich-Presence-Mod-${{ github.event_name == 'release' && github.event.release.tag_name || github.ref_name }}.zip**: the mod. Download this to play. It has `GTA6DiscordRPC.asi`, `GTA6DiscordRPC.ini` and `HOW-TO-INSTALL.txt` with easy setup steps.
             - **GTA6-Discord-Rich-Presence-Mod-dev-build.zip**: source code for developers who want to build or change the mod. It doesn't contain the `.asi`.
             - **.sha256** files: checksums to verify your download. You don't need them to play.
